@@ -31,11 +31,20 @@ class ReferenceLoader:
         self.encode_reference: Callable
 
         # Define the torchaudio backend
-        backends = torchaudio.list_audio_backends()
-        if "ffmpeg" in backends:
-            self.backend = "ffmpeg"
-        else:
-            self.backend = "soundfile"
+        try:
+            backends = torchaudio.list_audio_backends()
+            if "ffmpeg" in backends:
+                self.backend = "ffmpeg"
+            else:
+                self.backend = "soundfile"
+        except AttributeError:
+            # Fallback for torchaudio >= 2.9
+            try:
+                from torchaudio._extension import ffmpeg
+
+                self.backend = "ffmpeg"
+            except ImportError:
+                self.backend = "soundfile"
 
     def load_by_id(
         self,

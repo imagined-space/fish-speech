@@ -25,10 +25,20 @@ OmegaConf.register_new_resolver("eval", eval)
 
 backends = torchaudio.list_audio_backends()
 
-if "ffmpeg" in backends:
-    backend = "ffmpeg"
-else:
-    backend = "soundfile"
+try:
+    backends = torchaudio.list_audio_backends()
+    if "ffmpeg" in backends:
+        backend = "ffmpeg"
+    else:
+        backend = "soundfile"
+except AttributeError:
+    # Fallback for torchaudio >= 2.9
+    try:
+        import torchaudio._extension.ffmpeg
+
+        backend = "ffmpeg"
+    except ImportError:
+        backend = "soundfile"
 
 RANK = int(os.environ.get("SLURM_PROCID", 0))
 WORLD_SIZE = int(os.environ.get("SLURM_NTASKS", 1))
